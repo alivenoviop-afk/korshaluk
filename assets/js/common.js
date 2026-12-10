@@ -85,14 +85,18 @@
     if (skip) skip.addEventListener("click", () => { gate.classList.add("ready"); clearInterval(iv); enter(); });
   };
 
-  /* ---------- plow-wipe transition (in-page) ---------- */
-  let wipe = null;
+  /* ---------- wipe transitions (alternate: snow wave ↔ city map) ---------- */
+  let wipe = null, mapWipe = null, wipeN = 0;
   Q.initWipe = function () {
     if (!wipe && window.PlowWipe) wipe = new window.PlowWipe();
+    if (!mapWipe && window.MapWipe) mapWipe = new window.MapWipe();
     return wipe;
   };
   Q.wipeTo = function (scene, targetId) {
-    const w = Q.initWipe();
+    Q.initWipe();
+    wipeN++;
+    const useMap = wipeN % 2 === 0 && mapWipe;
+    const w = useMap ? mapWipe : wipe;
     if (!w) {
       const t = document.querySelector(targetId);
       if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });

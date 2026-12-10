@@ -8,7 +8,8 @@
   const PALETTES = {
     night: { sky1: "#08111d", sky2: "#1d3a52", glow: "rgba(140,200,255,.16)", tree: "#0a161d" },
     dawn:  { sky1: "#0d1626", sky2: "#41607a", glow: "rgba(255,214,170,.20)", tree: "#0d1a22" },
-    dusk:  { sky1: "#120e1e", sky2: "#4d3a58", glow: "rgba(255,180,160,.18)", tree: "#120d1a" }
+    dusk:  { sky1: "#120e1e", sky2: "#4d3a58", glow: "rgba(255,180,160,.18)", tree: "#120d1a" },
+    map:   { map: true }
   };
 
   function Divider(root, index) {
@@ -41,6 +42,11 @@
   };
 
   Divider.prototype._seed = function () {
+    if (this.palette.map) {
+      this.map = window.KorshalukMap ? window.KorshalukMap.build(this.w, this.h, 500 + this.index * 37) : null;
+      this.flakes = [];
+      return;
+    }
     const rnd = (n) => {
       const x = Math.sin(n * 127.1 + this.index * 311.7) * 43758.5453;
       return x - Math.floor(x);
@@ -79,6 +85,15 @@
   };
 
   Divider.prototype._draw = function (ctx, w, h, t, p) {
+    // map variant: plows sweep the white street grid to black as you scroll
+    if (this.palette.map && this.map && window.KorshalukMap) {
+      const sw = window.KorshalukMap.sweepsFor(this.map, Math.min(1, p * 1.25));
+      window.KorshalukMap.draw(ctx, w, h, this.map, { t: t, widen: 0, sv: sw.sv, sh: sw.sh });
+      let cleared = 0, total = sw.sv.length + sw.sh.length;
+      for (const v of sw.sv) cleared += v;
+      for (const v of sw.sh) cleared += v;
+      return { truckX: 2, depth: total ? (cleared / total) * 100 : 0, grow: 1, pct: true };
+    }
     const pal = this.palette;
     const horizon = h * 0.44;
     const roadTop = h * 0.66;
@@ -263,9 +278,11 @@
     ctx.clearRect(0, 0, w, h);
     const res = this._draw(ctx, w, h, this.t, this.p);
 
-    // depth HUD (cm)
+    // depth HUD (cm) — or % cleared for map dividers
     if (this.depthEl) {
-      const cm = Math.round((res.depth / 160) * 45);
+      const cm = res.pct
+        ? Math.round(res.depth)
+        : Math.round((res.depth / 160) * 45);
       if (this._lastCm !== cm) { this.depthEl.textContent = cm; this._lastCm = cm; }
     }
 

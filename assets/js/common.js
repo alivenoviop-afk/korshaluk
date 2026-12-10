@@ -85,23 +85,26 @@
     if (skip) skip.addEventListener("click", () => { gate.classList.add("ready"); clearInterval(iv); enter(); });
   };
 
-  /* ---------- wipe transitions (alternate: snow wave ↔ city map) ---------- */
-  let wipe = null, mapWipe = null, wipeN = 0;
-  Q.initWipe = function () {
-    if (!wipe && window.PlowWipe) wipe = new window.PlowWipe();
-    if (!mapWipe && window.MapWipe) mapWipe = new window.MapWipe();
-    return wipe;
+  /* ---------- wipe transitions: 4 types cycling — snow wave, city map, frost, blizzard ---------- */
+  let wipes = null, wipeN = 0;
+  Q.initWipes = function () {
+    if (!wipes) {
+      wipes = [];
+      if (window.PlowWipe) wipes.push(new window.PlowWipe());
+      if (window.MapWipe) wipes.push(new window.MapWipe());
+      if (window.FrostWipe) wipes.push(new window.FrostWipe());
+      if (window.BlizzardWipe) wipes.push(new window.BlizzardWipe());
+    }
+    return wipes;
   };
   Q.wipeTo = function (scene, targetId) {
-    Q.initWipe();
-    wipeN++;
-    const useMap = wipeN % 2 === 0 && mapWipe;
-    const w = useMap ? mapWipe : wipe;
-    if (!w) {
+    const list = Q.initWipes();
+    if (!list.length) {
       const t = document.querySelector(targetId);
       if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
+    const w = list[wipeN++ % list.length];   // each click gets the next animation
     if (scene && scene.ok) scene.diveTo(true);
     w.run(() => {
       const target = document.querySelector(targetId);

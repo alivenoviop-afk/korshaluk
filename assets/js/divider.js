@@ -9,7 +9,9 @@
     night: { sky1: "#08111d", sky2: "#1d3a52", glow: "rgba(140,200,255,.16)", tree: "#0a161d" },
     dawn:  { sky1: "#0d1626", sky2: "#41607a", glow: "rgba(255,214,170,.20)", tree: "#0d1a22" },
     dusk:  { sky1: "#120e1e", sky2: "#4d3a58", glow: "rgba(255,180,160,.18)", tree: "#120d1a" },
-    map:   { map: true }
+    map:   { map: true },
+    frost: { frost: true },
+    blizzard: { blizzard: true }
   };
 
   function Divider(root, index) {
@@ -45,6 +47,14 @@
     if (this.palette.map) {
       this.map = window.KorshalukMap ? window.KorshalukMap.build(this.w, this.h, 500 + this.index * 37) : null;
       this.flakes = [];
+      return;
+    }
+    if (this.palette.frost) {
+      this.fx = window.FrostFX ? window.FrostFX.build(this.w, this.h, 500 + this.index * 37) : null;
+      return;
+    }
+    if (this.palette.blizzard) {
+      this.fx = window.BlizzardFX ? window.BlizzardFX.build(this.w, this.h, 500 + this.index * 37) : null;
       return;
     }
     const rnd = (n) => {
@@ -93,6 +103,18 @@
       for (const v of sw.sv) cleared += v;
       for (const v of sw.sh) cleared += v;
       return { truckX: 2, depth: total ? (cleared / total) * 100 : 0, grow: 1, pct: true };
+    }
+    // frost variant: crystals freeze the screen as you scroll
+    if (this.palette.frost && this.fx && window.FrostFX) {
+      const cover = Math.min(1, p * 1.3);
+      window.FrostFX.draw(ctx, w, h, t, cover, this.fx);
+      return { truckX: 2, depth: cover * 100, grow: 1, pct: true };
+    }
+    // blizzard variant: the storm whitens everything out as you scroll
+    if (this.palette.blizzard && this.fx && window.BlizzardFX) {
+      const cover = Math.min(1, p * 1.3);
+      window.BlizzardFX.draw(ctx, w, h, t, cover, this.fx);
+      return { truckX: 2, depth: cover * 100, grow: 1, pct: true };
     }
     const pal = this.palette;
     const horizon = h * 0.44;
